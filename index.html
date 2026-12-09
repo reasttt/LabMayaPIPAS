@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Maya: Pembuatan Biodiesel</title>
+    <style>
+        :root {
+            --primary: #10b981;
+            --primary-dark: #059669;
+            --bg: #f0fdf4;
+            --card: #ffffff;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --accent: #f59e0b;
+            --danger: #ef4444;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+        
+        /* Header & HUD */
+        header {
+            background: var(--primary-dark); color: white; padding: 15px 25px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            flex-wrap: wrap; gap: 10px;
+        }
+        .hud-stats { display: flex; gap: 15px; align-items: center; font-weight: bold; }
+        .xp-badge { background: var(--accent); color: #fff; padding: 6px 14px; border-radius: 20px; font-size: 1.1em; }
+        
+        /* Navigation Tabs */
+        .nav-tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-btn {
+            flex: 1; padding: 12px; border: none; background: #d1fae5; color: var(--primary-dark);
+            font-weight: bold; border-radius: 8px; cursor: pointer; transition: 0.2s; min-width: 150px;
+        }
+        .tab-btn.active { background: var(--primary); color: white; }
+        
+        /* Sections */
+        .section { display: none; background: var(--card); padding: 25px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .section.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Login Screen */
+        #login-screen {
+            max-width: 450px; margin: 50px auto; background: white; padding: 30px;
+            border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 600; }
+        .form-group input {
+            width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 1em;
+        }
+        .btn-primary {
+            width: 100%; padding: 12px; background: var(--primary); color: white; border: none;
+            border-radius: 8px; font-size: 1.05em; font-weight: bold; cursor: pointer; transition: 0.2s;
+        }
+        .btn-primary:hover { background: var(--primary-dark); }
+
+        /* Grid Alat & Bahan */
+        .grid-alat { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; }
+        .card-item {
+            border: 1px solid #e5e7eb; border-radius: 10px; padding: 15px; text-align: center;
+            background: #f9fafb; transition: transform 0.2s;
+        }
+        .card-item:hover { transform: translateY(-3px); border-color: var(--primary); }
+        .icon-box { font-size: 3em; margin-bottom: 10px; }
+        .card-item h4 { margin: 5px 0; color: var(--primary-dark); }
+        .card-item p { font-size: 0.9em; color: var(--muted); margin: 0; }
+
+        /* Praktikum & Kuis */
+        .step-box {
+            border-left: 4px solid var(--primary); background: #f8fafc; padding: 20px;
+            border-radius: 0 10px 10px 0; margin-bottom: 20px;
+        }
+        .visual-sim {
+            background: #e0f2fe; border-radius: 10px; padding: 20px; text-align: center;
+            margin: 15px 0; font-size: 1.2em; border: 2px dashed #38bdf8;
+        }
+        .quiz-box {
+            background: #fffbeb; border: 1px solid #fde68a; padding: 18px; border-radius: 10px; margin-top: 15px;
+        }
+        .option-btn {
+            display: block; width: 100%; text-align: left; padding: 10px 15px; margin: 8px 0;
+            background: white; border: 1px solid #d1d5db; border-radius: 8px; cursor: pointer; transition: 0.2s;
+        }
+        .option-btn:hover:not(:disabled) { background: #fef3c7; border-color: var(--accent); }
+        .option-btn.correct { background: #d1fae5; border-color: var(--primary); font-weight: bold; }
+        .option-btn.wrong { background: #fee2e2; border-color: var(--danger); }
+        .feedback { margin-top: 10px; font-weight: bold; }
+
+        /* Modal Hasil & Juara Full Screen */
+        #result-modal {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+            z-index: 1000; justify-content: center; align-items: center; padding: 20px;
+        }
+        .modal-content {
+            background: white; padding: 35px; border-radius: 16px; max-width: 500px; width: 100%;
+            text-align: center; position: relative; z-index: 1002;
+        }
+        .trophy-icon { font-size: 5em; animation: bounce 1s infinite alternate; }
+        @keyframes bounce { from { transform: scale(1); } to { transform: scale(1.15); } }
+        
+        /* Canvas Konfeti Full Layar */
+        #confetti-canvas {
+            position: fixed; inset: 0; pointer-events: none; z-index: 1001;
+        }
+        .badge-title {
+            display: inline-block; padding: 8px 20px; border-radius: 25px; font-size: 1.3em;
+            font-weight: bold; margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HALAMAN LOGIN -->
+    <div id="login-screen">
+        <h2 style="text-align: center; color: var(--primary-dark); margin-top: 0;">🧪 Lab Maya Biodiesel</h2>
+        <p style="text-align: center; color: var(--muted); font-size: 0.9em;">Silakan isi identitas siswa sebelum memulai praktikum.</p>
+        <form id="login-form">
+            <div class="form-group">
+                <label>Nama Lengkap</label>
+                <input type="text" id="input-nama" required placeholder="Contoh: Ahmad Fauzi">
+            </div>
+            <div class="form-group">
+                <label>NIS</label>
+                <input type="number" id="input-nis" required placeholder="Contoh: 12345678">
+            </div>
+            <div class="form-group">
+                <label>Rombel</label>
+                <input type="text" id="input-rombel" required placeholder="Contoh: X TJKT 1">
+            </div>
+            <div class="form-group">
+                <label>Rayon</label>
+                <input type="text" id="input-rayon" required placeholder="Contoh: Tajur 2">
+            </div>
+            <button type="submit" class="btn-primary">Masuk ke Laboratorium</button>
+        </form>
+    </div>
+
+    <!-- APLIKASI UTAMA -->
+    <div id="app-screen" class="container" style="display: none;">
+        <header>
+            <div>
+                <h2 style="margin: 0; font-size: 1.3em;">🧪 Lab Maya: Sintesis Biodiesel</h2>
+                <small id="student-info">Siswa: -</small>
+            </div>
+            <div class="hud-stats">
+                <span>Skor Benar: <span id="hud-score">0</span>/5</span>
+                <span class="xp-badge">⭐ <span id="hud-xp">0</span> XP</span>
+            </div>
+        </header>
+
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="switchTab('panduan')">📖 1. Panduan Web</button>
+            <button class="tab-btn" onclick="switchTab('alat')">🔬 2. Alat & Bahan</button>
+            <button class="tab-btn" onclick="switchTab('praktikum')">⚗️ 3. Praktikum & Soal</button>
+        </div>
+
+        <!-- TAB 1: PANDUAN -->
+        <div id="panduan" class="section active">
+            <h3>Panduan Penggunaan Lab Maya</h3>
+            <ol style="line-height: 1.8;">
+                <li><strong>Pelajari Alat & Bahan:</strong> Buka tab <em>Alat & Bahan</em> untuk mengenal fungsi setiap peralatan kimia dan bahan baku reaksi transesterifikasi.</li>
+                <li><strong>Ikuti Tahapan Praktikum:</strong> Masuk ke tab <em>Praktikum & Soal</em>. Baca instruksi di setiap tahap pembuatan biodiesel dari minyak jelantah.</li>
+                <li><strong>Jawab Soal Tantangan:</strong> Di setiap tahapan terdapat soal evaluasi. Jika jawaban benar, kamu mendapatkan <strong>50 hingga 100 XP</strong>.</li>
+                <li><strong>Aturan XP:</strong> XP hanya diberikan satu kali per soal. Menjawab ulang soal yang sudah dikerjakan tidak akan menambah XP.</li>
+                <li><strong>Selesaikan & Klaim Achievement:</strong> Klik tombol <em>Selesaikan Praktikum</em> di akhir tahap untuk melihat total XP dan gelar pencapaianmu!</li>
+            </ol>
+            <button class="btn-primary" style="width: auto; padding: 10px 20px;" onclick="switchTab('alat')">Lanjut ke Alat & Bahan →</button>
+        </div>
+
+        <!-- TAB 2: ALAT & BAHAN -->
+        <div id="alat" class="section">
+            <h3>Daftar & Penjelasan Alat dan Bahan</h3>
+            <div class="grid-alat" id="alat-container"></div>
+            <br>
+            <button class="btn-primary" style="width: auto; padding: 10px 20px;" onclick="switchTab('praktikum')">Mulai Praktikum →</button>
+        </div>
+
+        <!-- TAB 3: PRAKTIKUM & SOAL -->
+        <div id="praktikum" class="section">
+            <h3>Tahapan Pembuatan Biodiesel (Transesterifikasi)</h3>
+            <div id="steps-container"></div>
+            <button class="btn-primary" onclick="finishLab()" style="margin-top: 20px; background: var(--accent); font-size: 1.1em;">
+                🏆 Selesaikan Praktikum & Lihat Achievement
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL HASIL AKHIR -->
+    <canvas id="confetti-canvas"></canvas>
+    <div id="result-modal">
+        <div class="modal-content">
+            <div id="trophy-container"></div>
+            <h2 style="margin-bottom: 5px;">Hasil Praktikum Selesai!</h2>
+            <p id="result-student" style="color: var(--muted); margin-top: 0;"></p>
+            <div style="font-size: 1.5em; font-weight: bold; margin: 15px 0;">
+                Total XP: <span id="final-xp" style="color: var(--primary-dark);">0</span> XP
+            </div>
+            <div id="achievement-badge" class="badge-title"></div>
+            <p id="achievement-desc" style="color: var(--text); margin-bottom: 25px;"></p>
+            <button class="btn-primary" onclick="location.reload()">Ulangi dari Awal</button>
+        </div>
+    </div>
+
+    <script>
+        // Data Alat & Bahan
+        const alatBahan = [
+            { icon: "🛢️", nama: "Minyak Jelantah", jenis: "Bahan Baku", desc: "Sumber trigliserida yang telah disaring dari kotoran sisa penggorengan." },
+            { icon: "🧪", nama: "Metanol (CH₃OH)", jenis: "Bahan Pereaksi", desc: "Alkohol rantai pendek untuk bereaksi dengan trigliserida membentuk metil ester." },
+            { icon: "🧂", nama: "Katalis KOH / NaOH", jenis: "Bahan Katalis", desc: "Basa kuat yang mempercepat laju reaksi transesterifikasi tanpa ikut habis bereaksi." },
+            { icon: "🌡️", nama: "Hotplate & Stirrer", jenis: "Alat Pemanas", desc: "Memanaskan larutan hingga suhu stabil 60°C sekaligus mengaduk campuran secara merata." },
+            { icon: "⏳", nama: "Corong Pisah", jenis: "Alat Pemisah", desc: "Memisahkan lapisan biodiesel (atas) dan gliserol (bawah) berdasarkan perbedaan massa jenis." },
+            { icon: "💧", nama: "Akuades Hangat", jenis: "Bahan Pencuci", desc: "Digunakan pada tahap pencucian untuk melarutkan sisa katalis dan metanol pada biodiesel." }
+        ];
+
+        // Data Tahapan & Soal (5 Tahap = 5 Soal)
+        const tahapan = [
+            {
+                judul: "Tahap 1: Penyaringan & Pemanasan Awal",
+                instruksi: "Saring minyak jelantah untuk menghilangkan kotoran padat, lalu panaskan pada suhu 100°C selama 10 menit untuk menguapkan kandungan air.",
+                visual: "🛢️ Minyak Jelantah ➔ 🔥 Pemanasan 100°C (Uap air menguap 💨)",
+                soal: "Mengapa kandungan air dalam minyak jelantah harus dihilangkan sebelum reaksi utama dimulai?",
+                opsi: [
+                    "Agar warna minyak berubah menjadi bening kristal",
+                    "Karena air dapat memicu reaksi penyabunan (saponifikasi) jika bertemu katalis basa",
+                    "Supaya titik didih metanol meningkat drastis"
+                ],
+                benar: 1,
+                xp: 60
+            },
+            {
+                judul: "Tahap 2: Pembuatan Larutan Metoksida",
+                instruksi: "Larutkan katalis basa (KOH atau NaOH) ke dalam metanol di dalam labu Erlenmeyer hingga larut sempurna membentuk kalium/natrium metoksida.",
+                visual: "🧪 Metanol + 🧂 Katalis KOH ➔ 🔄 Diaduk hingga larut sempurna",
+                soal: "Apa fungsi utama penambahan katalis KOH atau NaOH dalam pembuatan biodiesel?",
+                opsi: [
+                    "Menurunkan energi aktivasi sehingga reaksi transesterifikasi berjalan cepat",
+                    "Sebagai bahan bakar tambahan agar volume biodiesel bertambah",
+                    "Menetralkan bau tengik pada minyak jelantah"
+                ],
+                benar: 0,
+                xp: 50
+            },
+            {
+                judul: "Tahap 3: Reaksi Transesterifikasi",
+                instruksi: "Campurkan larutan metoksida ke dalam minyak yang telah didinginkan hingga suhu 60°C. Aduk konstan menggunakan magnetic stirrer selama 60 menit.",
+                visual: "🌡️ Suhu dijaga 60°C + 🔄 Pengadukan konstan 60 menit",
+                soal: "Mengapa suhu reaksi transesterifikasi harus dijaga sekitar 60°C dan tidak boleh melebihi 65°C?",
+                opsi: [
+                    "Karena minyak jelantah akan membeku di atas suhu 65°C",
+                    "Karena titik didih metanol sekitar 64,7°C, sehingga metanol akan menguap jika terlalu panas",
+                    "Agar gliserol langsung menguap ke udara"
+                ],
+                benar: 1,
+                xp: 80
+            },
+            {
+                judul: "Tahap 4: Pengendapan & Pemisahan",
+                instruksi: "Tuang hasil reaksi ke dalam corong pisah dan diamkan selama 12–24 jam hingga terbentuk dua lapisan cairan yang terpisah jelas.",
+                visual: "⏳ Corong Pisah: Lapisan Atas (Biodiesel 🟨) | Lapisan Bawah (Gliserol 🟫)",
+                soal: "Pada corong pisah, mengapa lapisan gliserol berada di bagian bawah sedangkan biodiesel di atas?",
+                opsi: [
+                    "Karena massa jenis (densitas) gliserol lebih besar daripada biodiesel",
+                    "Karena biodiesel memiliki sifat polar yang menolak gravitasi",
+                    "Karena gliserol membeku menjadi padatan di dasar tabung"
+                ],
+                benar: 0,
+                xp: 60
+            },
+            {
+                judul: "Tahap 5: Pencucian & Pengeringan Biodiesel",
+                instruksi: "Keluarkan gliserol dari keran bawah. Cuci biodiesel yang tersisa dengan akuades hangat secara perlahan, pisahkan air cucian, lalu panaskan kembali untuk mengeringkan sisa air.",
+                visual: "🟨 Biodiesel + 💧 Akuades Hangat ➔ ✨ Biodiesel Murni Siap Pakai",
+                soal: "Apa indikator bahwa proses pencucian biodiesel dengan akuades telah bersih dan selesai?",
+                opsi: [
+                    "Biodiesel berubah warna menjadi hitam pekat",
+                    "Air cucian di lapisan bawah terlihat jernih (tidak keruh/berbusa)",
+                    "Muncul endapan garam di permukaan minyak"
+                ],
+                benar: 1,
+                xp: 100
+            }
+        ];
+
+        // State Pengguna
+        let studentData = {};
+        let totalXP = 0;
+        let correctCount = 0;
+        let answeredQuestions = new Set(); // Mencegah penambahan XP berulang
+
+        // Handle Login
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            studentData = {
+                nama: document.getElementById('input-nama').value.trim(),
+                nis: document.getElementById('input-nis').value.trim(),
+                rombel: document.getElementById('input-rombel').value.trim(),
+                rayon: document.getElementById('input-rayon').value.trim()
+            };
+
+            document.getElementById('student-info').textContent = 
+                `${studentData.nama} | NIS: ${studentData.nis} | ${studentData.rombel} (${studentData.rayon})`;
+            
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('app-screen').style.display = 'block';
+            renderContent();
+        });
+
+        // Navigasi Tab
+        function switchTab(tabId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Render Alat & Tahapan
+        function renderContent() {
+            const alatContainer = document.getElementById('alat-container');
+            alatContainer.innerHTML = alatBahan.map(item => `
+                <div class="card-item">
+                    <div class="icon-box">${item.icon}</div>
+                    <span style="font-size:0.75em; background:#d1fae5; color:#065f46; padding:2px 8px; border-radius:10px;">${item.jenis}</span>
+                    <h4>${item.nama}</h4>
+                    <p>${item.desc}</p>
+                </div>
+            `).join('');
+
+            const stepsContainer = document.getElementById('steps-container');
+            stepsContainer.innerHTML = tahapan.map((step, idx) => `
+                <div class="step-box">
+                    <h4 style="margin-top:0; color:var(--primary-dark);">${step.judul}</h4>
+                    <p>${step.instruksi}</p>
+                    <div class="visual-sim">${step.visual}</div>
+                    <div class="quiz-box" id="quiz-${idx}">
+                        <strong>❓ Soal Evaluasi (Hadiah: +${step.xp} XP):</strong>
+                        <p style="margin: 8px 0;">${step.soal}</p>
+                        ${step.opsi.map((opt, optIdx) => `
+                            <button class="option-btn" onclick="checkAnswer(${idx}, ${optIdx}, this)">
+                                ${String.fromCharCode(65 + optIdx)}. ${opt}
+                            </button>
+                        `).join('')}
+                        <div class="feedback" id="feedback-${idx}"></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Cek Jawaban & Hitung XP (Anti-Spam)
+        function checkAnswer(qIdx, optIdx, btnElement) {
+            const step = tahapan[qIdx];
+            const quizBox = document.getElementById(`quiz-${qIdx}`);
+            const buttons = quizBox.querySelectorAll('.option-btn');
+            const feedback = document.getElementById(`feedback-${qIdx}`);
+
+            // Kunci semua tombol di soal ini setelah dijawab pertama kali
+            buttons.forEach(btn => btn.disabled = true);
+
+            if (answeredQuestions.has(qIdx)) {
+                return; // XP tidak bertambah jika sudah pernah dijawab
+            }
+            answeredQuestions.add(qIdx);
+
+            if (optIdx === step.benar) {
+                btnElement.classList.add('correct');
+                totalXP += step.xp;
+                correctCount++;
+                feedback.style.color = 'var(--primary-dark)';
+                feedback.textContent = `✅ Benar! Kamu mendapatkan +${step.xp} XP.`;
+            } else {
+                btnElement.classList.add('wrong');
+                buttons[step.benar].classList.add('correct');
+                feedback.style.color = 'var(--danger)';
+                feedback.textContent = `❌ Kurang tepat! Jawaban yang benar adalah ${String.fromCharCode(65 + step.benar)}. (+0 XP)`;
+            }
+
+            document.getElementById('hud-xp').textContent = totalXP;
+            document.getElementById('hud-score').textContent = correctCount;
+        }
+
+        // Selesaikan Lab & Tentukan Achievement
+        function finishLab() {
+            const modal = document.getElementById('result-modal');
+            const trophyContainer = document.getElementById('trophy-container');
+            const badge = document.getElementById('achievement-badge');
+            const desc = document.getElementById('achievement-desc');
+
+            document.getElementById('result-student').textContent = 
+                `${studentData.nama} (${studentData.nis}) - ${studentData.rombel} | Rayon ${studentData.rayon}`;
+            document.getElementById('final-xp').textContent = totalXP;
+
+            // Logika Penentuan Achievement
+            if (totalXP === 0) {
+                trophyContainer.innerHTML = '<div style="font-size:4em;">🤡</div>';
+                badge.textContent = "Achievement: Stupid Students";
+                badge.style.background = "#fee2e2";
+                badge.style.color = "#b91c1c";
+                desc.textContent = "Waduh! XP kamu 0 bersih. Pelajari kembali panduan serta alat dan bahan sebelum mencoba lagi ya!";
+            } else if (totalXP < 50) {
+                trophyContainer.innerHTML = '<div style="font-size:4em;">🥉</div>';
+                badge.textContent = "Achievement: Beginner";
+                badge.style.background = "#e5e7eb";
+                badge.style.color = "#374151";
+                desc.textContent = "Langkah awal yang baik! Terus tingkatkan pemahamanmu tentang proses transesterifikasi.";
+            } else if (totalXP >= 50 && totalXP <= 200) {
+                trophyContainer.innerHTML = '<div style="font-size:4em;">🥈</div>';
+                badge.textContent = "Achievement: Semi Pro";
+                badge.style.background = "#dbeafe";
+                badge.style.color = "#1d4ed8";
+                desc.textContent = "Kerja bagus! Kamu sudah menguasai sebagian besar konsep pembuatan biodiesel.";
+            } else {
+                // XP > 200 -> Pro + Piala + Efek Juara Full Screen
+                trophyContainer.innerHTML = '<div class="trophy-icon">🏆</div>';
+                badge.textContent = "Achievement: PRO CHEMIST";
+                badge.style.background = "#fef3c7";
+                badge.style.color = "#b45309";
+                desc.textContent = "Luar biasa! Kamu berhasil menguasai seluruh tahapan sintesis biodiesel dengan sangat baik!";
+                startFullScreenConfetti();
+            }
+
+            modal.style.display = 'flex';
+        }
+
+        // Efek Konfeti Juara Satu Layar Full
+        function startFullScreenConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const pieces = Array.from({ length: 150 }, () => ({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height,
+                r: Math.random() * 6 + 4,
+                d: Math.random() * 150,
+                color: `hsl(${Math.random() * 360}, 100%, 50%)`,
+                tilt: Math.random() * 10 - 10
+            }));
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    ctx.beginPath();
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(p.x, p.y, p.r, p.r * 1.5);
+                    p.y += Math.cos(p.d) + 3;
+                    p.x += Math.sin(p.d) * 1.5;
+                    if (p.y > canvas.height) {
+                        p.y = -10;
+                        p.x = Math.random() * canvas.width;
+                    }
+                });
+                requestAnimationFrame(draw);
+            }
+            draw();
+        }
+    </script>
+</body>
+</html>
